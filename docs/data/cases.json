@@ -1,0 +1,270 @@
+{
+  "meta": {
+    "title": "standard prompting 与 CoT 的五例规则模拟",
+    "caseCount": 5,
+    "simulationOnly": true,
+    "note": "本实验是人工编写的规则/受控模拟，不是 PaLM 或任何真实 LLM 的复现；结果只用于演示 standard 与 CoT 的输出形态和记录管线，不能作为模型性能结论。"
+  },
+  "cases": [
+    {
+      "id": "pencil_one_step",
+      "shortTitle": "铅笔总价",
+      "tagline": "一步乘法",
+      "category": "arithmetic",
+      "question": "每支铅笔 3 元，买 4 支，共多少元？",
+      "expectedDisplay": "12 元",
+      "source": "本作业自建样例，规则模拟",
+      "why": "一个只需要单步乘法的样例，用来确认 standard 基线和 CoT 在简单题上可以一致。",
+      "standard": {
+        "label": "Standard",
+        "correct": true,
+        "finalAnswer": "12 元",
+        "reasoningSteps": 0,
+        "estimatedTokens": 2,
+        "trace": [
+          {
+            "label": "Final Answer",
+            "kind": "final",
+            "text": "12 元"
+          }
+        ]
+      },
+      "cot": {
+        "label": "CoT（规则模拟）",
+        "correct": true,
+        "finalAnswer": "12 元",
+        "reasoningSteps": 1,
+        "estimatedTokens": 16,
+        "trace": [
+          {
+            "label": "Step 1",
+            "kind": "reasoning",
+            "text": "题目给出单价 3 元和数量 4 支，求总价。 3 × 4 = 12"
+          },
+          {
+            "label": "Final Answer",
+            "kind": "final",
+            "text": "12 元"
+          }
+        ]
+      },
+      "zeroShot": {
+        "correct": true,
+        "reasoningSteps": 1,
+        "estimatedTokens": 16
+      }
+    },
+    {
+      "id": "pencil_notebook",
+      "shortTitle": "铅笔与笔记本",
+      "tagline": "两步总价",
+      "category": "arithmetic",
+      "question": "每支铅笔 3 元，买 4 支，再买一本 8 元的笔记本，共多少元？",
+      "expectedDisplay": "20 元",
+      "source": "本作业自建样例，规则模拟",
+      "why": "显式写出第二步加法的 CoT 会补充中间结果；shortcut 基线则停在第一步。",
+      "standard": {
+        "label": "Standard",
+        "correct": false,
+        "finalAnswer": "12 元",
+        "reasoningSteps": 0,
+        "estimatedTokens": 2,
+        "trace": [
+          {
+            "label": "Final Answer",
+            "kind": "final",
+            "text": "12 元"
+          }
+        ]
+      },
+      "cot": {
+        "label": "CoT（规则模拟）",
+        "correct": true,
+        "finalAnswer": "20 元",
+        "reasoningSteps": 2,
+        "estimatedTokens": 25,
+        "trace": [
+          {
+            "label": "Step 1",
+            "kind": "reasoning",
+            "text": "先算铅笔总价：单价 3 元，数量 4 支。 3 × 4 = 12"
+          },
+          {
+            "label": "Step 2",
+            "kind": "reasoning",
+            "text": "再加入笔记本的 8 元。 12 + 8 = 20"
+          },
+          {
+            "label": "Final Answer",
+            "kind": "final",
+            "text": "20 元"
+          }
+        ]
+      },
+      "zeroShot": {
+        "correct": true,
+        "reasoningSteps": 2,
+        "estimatedTokens": 25
+      }
+    },
+    {
+      "id": "water_change",
+      "shortTitle": "买水找零",
+      "tagline": "乘法后减法",
+      "category": "arithmetic",
+      "question": "每瓶水 2 元，买 6 瓶，付 20 元，找回多少元？",
+      "expectedDisplay": "8 元",
+      "source": "本作业自建样例，规则模拟",
+      "why": "中间结果 12 必须进入第二步；缺省中间表达时，单步规则无法得到找零。",
+      "standard": {
+        "label": "Standard",
+        "correct": false,
+        "finalAnswer": "12 元",
+        "reasoningSteps": 0,
+        "estimatedTokens": 2,
+        "trace": [
+          {
+            "label": "Final Answer",
+            "kind": "final",
+            "text": "12 元"
+          }
+        ]
+      },
+      "cot": {
+        "label": "CoT（规则模拟）",
+        "correct": true,
+        "finalAnswer": "8 元",
+        "reasoningSteps": 2,
+        "estimatedTokens": 26,
+        "trace": [
+          {
+            "label": "Step 1",
+            "kind": "reasoning",
+            "text": "先算 6 瓶水总价：每瓶 2 元。 2 × 6 = 12"
+          },
+          {
+            "label": "Step 2",
+            "kind": "reasoning",
+            "text": "再用付款金额减去总价，得到找零。 20 - 12 = 8"
+          },
+          {
+            "label": "Final Answer",
+            "kind": "final",
+            "text": "8 元"
+          }
+        ]
+      },
+      "zeroShot": {
+        "correct": true,
+        "reasoningSteps": 2,
+        "estimatedTokens": 26
+      }
+    },
+    {
+      "id": "father_age",
+      "shortTitle": "爸爸年龄",
+      "tagline": "先求今年再加 3",
+      "category": "arithmetic",
+      "question": "小明今年 12 岁，爸爸比小明大 30 岁；3 年后爸爸多少岁？",
+      "expectedDisplay": "45 岁",
+      "source": "本作业自建样例，规则模拟",
+      "why": "时间变化是一个独立子目标；CoT 把“今年年龄”和“3 年后”分开记录。",
+      "standard": {
+        "label": "Standard",
+        "correct": false,
+        "finalAnswer": "42 岁",
+        "reasoningSteps": 0,
+        "estimatedTokens": 2,
+        "trace": [
+          {
+            "label": "Final Answer",
+            "kind": "final",
+            "text": "42 岁"
+          }
+        ]
+      },
+      "cot": {
+        "label": "CoT（规则模拟）",
+        "correct": true,
+        "finalAnswer": "45 岁",
+        "reasoningSteps": 2,
+        "estimatedTokens": 30,
+        "trace": [
+          {
+            "label": "Step 1",
+            "kind": "reasoning",
+            "text": "先求爸爸今年的年龄：爸爸比小明大 30 岁。 12 + 30 = 42"
+          },
+          {
+            "label": "Step 2",
+            "kind": "reasoning",
+            "text": "再求 3 年后的年龄，需要再加 3。 42 + 3 = 45"
+          },
+          {
+            "label": "Final Answer",
+            "kind": "final",
+            "text": "45 岁"
+          }
+        ]
+      },
+      "zeroShot": {
+        "correct": true,
+        "reasoningSteps": 2,
+        "estimatedTokens": 30
+      }
+    },
+    {
+      "id": "lemon_syllogism",
+      "shortTitle": "柠檬三段论",
+      "tagline": "常识推理",
+      "category": "commonsense",
+      "question": "已知所有柠檬都是酸的，这个水果是柠檬。这个水果是酸的吗？",
+      "expectedDisplay": "是",
+      "source": "本作业自建样例，规则模拟",
+      "why": "该题考察前提分解；在这个简单常识案例上，直接判断与显式分步都能得到答案。",
+      "standard": {
+        "label": "Standard",
+        "correct": true,
+        "finalAnswer": "是",
+        "reasoningSteps": 0,
+        "estimatedTokens": 1,
+        "trace": [
+          {
+            "label": "Final Answer",
+            "kind": "final",
+            "text": "是"
+          }
+        ]
+      },
+      "cot": {
+        "label": "CoT（规则模拟）",
+        "correct": true,
+        "finalAnswer": "是",
+        "reasoningSteps": 2,
+        "estimatedTokens": 62,
+        "trace": [
+          {
+            "label": "Step 1",
+            "kind": "premise",
+            "text": "先分别识别大前提和小前提。 大前提：所有柠檬都是酸的；小前提：这个水果是柠檬。"
+          },
+          {
+            "label": "Step 2",
+            "kind": "reasoning",
+            "text": "再把小项类别与全称命题主语匹配，应用肯定前件式。 大前提：所有柠檬都是酸的；小前提：这个水果是柠檬。所以这个水果是酸的。"
+          },
+          {
+            "label": "Final Answer",
+            "kind": "final",
+            "text": "是"
+          }
+        ]
+      },
+      "zeroShot": {
+        "correct": true,
+        "reasoningSteps": 2,
+        "estimatedTokens": 62
+      }
+    }
+  ]
+}
