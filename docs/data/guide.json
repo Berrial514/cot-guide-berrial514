@@ -1,0 +1,321 @@
+{
+  "meta": {
+    "assignment": "新芽计划·科研成果传播重塑｜第 2 次作业",
+    "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+    "shortTitle": "CoT",
+    "venue": "NeurIPS 2022",
+    "authors": [
+      "Jason Wei",
+      "Xuezhi Wang",
+      "Dale Schuurmans",
+      "Maarten Bosma",
+      "Brian Ichter",
+      "Fei Xia",
+      "Ed Chi",
+      "Quoc Le",
+      "Denny Zhou"
+    ],
+    "summary": "在少样本示例中加入中间推理步骤，可以提升大语言模型在算术、常识和符号推理任务上的表现，但收益与模型规模、任务和提示方式密切相关。",
+    "paperUrl": "https://arxiv.org/abs/2201.11903",
+    "generatedAt": "2026-12-21",
+    "disclaimer": "本页交互实验采用规则模拟，不是 PaLM 或任何真实 LLM 的复现；论文数字来自公开结果，不是本次模拟实验结果。",
+    "usage": "仅用于课程作业与学习交流，不作为论文官方页面或正式科研评价依据。",
+    "sourceNote": "论文数字来自 Wei et al. (2022), arXiv:2201.11903 及其引用的 Kojima et al. (2022) zero-shot CoT 结果；小实验数据来自本作业 results/experiment_results.json。"
+  },
+  "readingNav": [
+    {
+      "kicker": "01",
+      "title": "背景",
+      "text": "standard prompting 为什么难以稳定引出多步推理？",
+      "href": "#motivation"
+    },
+    {
+      "kicker": "02",
+      "title": "方法",
+      "text": "standard prompting、few-shot CoT 与 zero-shot CoT",
+      "href": "#method"
+    },
+    {
+      "kicker": "03",
+      "title": "交互实验",
+      "text": "5 个自建样例，逐步比较 standard 与 CoT",
+      "href": "#lab"
+    },
+    {
+      "kicker": "04",
+      "title": "关键数据",
+      "text": "GSM8K、MultiArith 与模型规模的公开结果",
+      "href": "#results"
+    },
+    {
+      "kicker": "05",
+      "title": "局限",
+      "text": "小模型、错误推理链、成本与暴露风险",
+      "href": "#limits"
+    },
+    {
+      "kicker": "06",
+      "title": "传播启示",
+      "text": "推理链可视化、claim 记录与跨模态一致性",
+      "href": "#spread"
+    },
+    {
+      "kicker": "07",
+      "title": "自测",
+      "text": "5 道题检查论文口径与真实性边界",
+      "href": "#quiz"
+    }
+  ],
+  "stats": [
+    {
+      "value": "17.9% → 56.9%",
+      "label": "PaLM 540B · GSM8K",
+      "detail": "standard prompting → few-shot CoT；Wei et al. (2022) Table 1 公开结果。"
+    },
+    {
+      "value": "17.7% → 78.7%",
+      "label": "text-davinci-002 · MultiArith",
+      "detail": "zero-shot → zero-shot CoT；Wei et al. (2022) 引用的 Kojima et al. (2022) 公开结果。"
+    },
+    {
+      "value": "10.4% → 40.7%",
+      "label": "text-davinci-002 · GSM8K",
+      "detail": "zero-shot → zero-shot CoT；Wei et al. (2022) 引用的公开结果。"
+    }
+  ],
+  "project": {
+    "title": "本作业的最小规则模拟",
+    "stats": [
+      {
+        "value": "2/5",
+        "label": "Standard 规则模拟正确"
+      },
+      {
+        "value": "5/5",
+        "label": "CoT 规则模拟正确"
+      },
+      {
+        "value": "5",
+        "label": "自建小样例"
+      }
+    ],
+    "tools": [
+      "Standard",
+      "Few-shot CoT",
+      "Zero-shot CoT"
+    ],
+    "note": "5 个算术/常识小样例；standard 只执行人工编写的单步 shortcut，CoT 执行显式步骤计划。zero-shot 与 few-shot 共用同一规则链执行器，仅改变 prompt 标签。这不是模型性能对比。"
+  },
+  "limitations": [
+    {
+      "metric": "小模型",
+      "title": "收益依赖规模",
+      "body": "论文的核心观察是 CoT 在更大模型上更容易出现收益；较小模型可能生成流畅但不正确的推理链。"
+    },
+    {
+      "metric": "≠ 真实解释",
+      "title": "推理链可能错误或不忠实",
+      "body": "最终答案正确不等于中间步骤正确。模型也可能生成看似合理、但并非实际计算过程或因果依据的链。"
+    },
+    {
+      "metric": "成本",
+      "title": "更长的输出与更高的推理成本",
+      "body": "推理链会增加 token、延迟和费用；链越长，错误传播和无效步骤的机会也越多。"
+    },
+    {
+      "metric": "暴露",
+      "title": "暴露推理过程的风险",
+      "body": "公开中间推理可能泄露问题中的敏感信息、内部策略或被提示注入利用；不应把“写出推理”当作安全保证。"
+    },
+    {
+      "metric": "只看终答",
+      "title": "最终答案评估会掩盖过程错误",
+      "body": "只看 final accuracy 可能奖励“碰巧答对但推理错误”的链。需要过程级、证据级和人工复核指标。"
+    },
+    {
+      "metric": "提示敏感",
+      "title": "示例与任务依赖",
+      "body": "示例数量、推理格式、任务类型和模型都会有影响；它不是一个跨任务不变的自动增益开关。"
+    }
+  ],
+  "spread": {
+    "flow": [
+      "推理链可视化",
+      "claim 证据记录",
+      "跨模态一致性",
+      "客观指标验证"
+    ],
+    "modes": [
+      {
+        "index": "01 / POSTER",
+        "title": "paper2poster",
+        "body": "把关键推理链压缩为可检查的步骤卡或流程图；保留每一步的证据来源，而不是只放最终结论。",
+        "checks": [
+          "步骤可核对",
+          "证据对应",
+          "版面层级"
+        ]
+      },
+      {
+        "index": "02 / SLIDES",
+        "title": "paper2ppt",
+        "body": "每页保留一个主结论，把推理链放进讲稿备注或附录；检查页间顺序、口播与图文是否一致。",
+        "checks": [
+          "页间叙事",
+          "步骤可追溯",
+          "口播同步"
+        ]
+      },
+      {
+        "index": "03 / VIDEO",
+        "title": "paper2video",
+        "body": "把推理链拆成故事板和分镜；旁白、字幕、图形必须指向同一步推理，并控制总时长与认知负荷。",
+        "checks": [
+          "故事板",
+          "因果顺序",
+          "时长预算"
+        ]
+      }
+    ],
+    "principles": [
+      {
+        "title": "把推理链作为可检查对象",
+        "body": "展示中间步骤的目的不是让内容显得更专业，而是让读者能验证数字、口径和推理跳跃。"
+      },
+      {
+        "title": "共享 claim 证据账本",
+        "body": "每条 claim 记录来源、推理关系、置信度、在三种模态中的位置以及被删除或改写的时间。"
+      },
+      {
+        "title": "跨模态一致性检查",
+        "body": "同一推理链在 poster、PPT、video 中被删减或换顺序时，必须重新评估结论是否仍被支持。"
+      }
+    ],
+    "challenges": [
+      {
+        "tag": "规模",
+        "title": "不是所有模型都能稳定受益",
+        "body": "小模型可能模仿出合理的链式格式，却没有真正的计算能力；传播系统不能把 CoT 当作普遍可用的能力保证。"
+      },
+      {
+        "tag": "忠实性",
+        "title": "可见的链不等于真实的因",
+        "body": "把链画出来可能增强可信感，但可读性和忠实性是两回事；需要用证据、步骤审查和对照实验检查。"
+      },
+      {
+        "tag": "风险",
+        "title": "推理暴露带来的隐私与操纵风险",
+        "body": "可见推理可能暴露用户信息、内部策略或被恶意提示利用；需要脱敏、最小披露和人工复核。"
+      }
+    ],
+    "metrics": [
+      "答案准确率",
+      "步骤正确率",
+      "Claim Support Rate",
+      "Contradiction Rate",
+      "跨模态一致率",
+      "观众理解测验",
+      "token / 时延 / 成本"
+    ]
+  },
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "CoT prompting 与 standard prompting 的主要区别是什么？",
+      "options": [
+        "先对模型做监督微调",
+        "在 few-shot 示例中加入中间推理步骤",
+        "只需要提高 temperature",
+        "只改变最终答案的评测口径"
+      ],
+      "answerIndex": 1,
+      "explanation": "CoT prompting 在示例中给出输入、推理链和答案；论文主要研究的是这种 prompting 方式，而不是微调。"
+    },
+    {
+      "id": "q2",
+      "question": "PaLM 540B 在 GSM8K 上，standard 与 few-shot CoT 的公开结果约为？",
+      "options": [
+        "17.9% → 56.9%",
+        "10.4% → 40.7%",
+        "17.7% → 78.7%",
+        "56.9% → 17.9%"
+      ],
+      "answerIndex": 0,
+      "explanation": "PaLM 540B 的 GSM8K 公开结果是 standard 17.9%、CoT 56.9%；这不是本次规则模拟的结果。"
+    },
+    {
+      "id": "q3",
+      "question": "text-davinci-002 在 MultiArith 上，zero-shot CoT 相比 zero-shot 的公开结果约为？",
+      "options": [
+        "17.7% → 78.7%",
+        "40.7% → 10.4%",
+        "56.9% → 17.9%",
+        "78.7% → 17.7%"
+      ],
+      "answerIndex": 0,
+      "explanation": "Wei et al. (2022) 引用的 zero-shot CoT 结果显示 MultiArith 从 17.7% 提升到 78.7%。"
+    },
+    {
+      "id": "q4",
+      "question": "关于 CoT 与模型规模，哪项更符合论文观察？",
+      "options": [
+        "所有小模型都能稳定受益",
+        "CoT 对模型规模完全不敏感",
+        "收益在较大模型上更明显，较小模型可能收益有限",
+        "CoT 只在视觉任务中有效"
+      ],
+      "answerIndex": 2,
+      "explanation": "论文强调 CoT 是一种随规模更容易出现的能力；小模型可能生成流畅的推理文字，但未必获得稳定收益。"
+    },
+    {
+      "id": "q5",
+      "question": "下面哪项对 CoT 的描述最准确？",
+      "options": [
+        "只要最终答案正确，推理链就必然真实",
+        "CoT 必须通过训练新参数才能实现",
+        "CoT 通过示例中的推理链影响生成，但链不保证忠实或正确",
+        "CoT 不需要评估 token 和成本"
+      ],
+      "answerIndex": 2,
+      "explanation": "CoT 可以改变生成过程，但推理链可能是错误、冗余或不忠实的；要用过程级指标、证据和成本一起评估。"
+    }
+  ],
+  "references": [
+    {
+      "label": "论文原文",
+      "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+      "detail": "Wei et al., NeurIPS 2022, arXiv:2201.11903",
+      "url": "https://arxiv.org/abs/2201.11903"
+    },
+    {
+      "label": "Zero-shot CoT",
+      "title": "Large Language Models are Zero-Shot Reasoners",
+      "detail": "Kojima et al., 2022, arXiv:2205.11916",
+      "url": "https://arxiv.org/abs/2205.11916"
+    },
+    {
+      "label": "GSM8K 数据集",
+      "title": "Training Verifiers to Solve Math Word Problems",
+      "detail": "Cobbe et al., 2021, arXiv:2110.14168",
+      "url": "https://arxiv.org/abs/2110.14168"
+    },
+    {
+      "label": "PaLM",
+      "title": "PaLM: Scaling Language Modeling with Pathways",
+      "detail": "Chowdhery et al., 2022, arXiv:2204.02311",
+      "url": "https://arxiv.org/abs/2204.02311"
+    },
+    {
+      "label": "Few-shot prompting",
+      "title": "Language Models are Few-Shot Learners",
+      "detail": "Brown et al., 2020, arXiv:2005.14165",
+      "url": "https://arxiv.org/abs/2005.14165"
+    },
+    {
+      "label": "相关延伸",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "detail": "Yao et al., ICLR 2023, arXiv:2210.03629",
+      "url": "https://arxiv.org/abs/2210.03629"
+    }
+  ]
+}
